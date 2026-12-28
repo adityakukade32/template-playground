@@ -146,17 +146,20 @@ describe("template library", () => {
       expect(result).toEqual(payload);
     });
 
-    it("rejects immediately when Content-Length exceeds maxBytes", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue({
-          ok: true,
-          headers: new Headers({ "content-length": String(MAX_ARCHIVE_DOWNLOAD_BYTES + 100) }),
-          arrayBuffer: vi.fn(),
-        }),
-      );
+    it("aborts the download before reading a body whose Content-Length exceeds maxBytes", async () => {
+      const response = {
+        ok: true,
+        headers: new Headers({ "content-length": String(MAX_ARCHIVE_DOWNLOAD_BYTES + 100) }),
+        body: { getReader: vi.fn() },
+        arrayBuffer: vi.fn(),
+      };
+      const fetchMock = vi.fn<[string, RequestInit], Promise<typeof response>>().mockResolvedValue(response);
+      vi.stubGlobal("fetch", fetchMock);
 
       await expect(fetchArchive("https://example.com/huge.cta")).rejects.toThrow(/exceeds the maximum allowed size/);
+      expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+      expect(response.body.getReader).not.toHaveBeenCalled();
+      expect(response.arrayBuffer).not.toHaveBeenCalled();
     });
 
     it("rejects when streamed chunks exceed maxBytes", async () => {

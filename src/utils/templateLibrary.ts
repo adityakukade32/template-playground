@@ -279,6 +279,8 @@ export const fetchArchive = async (
     if (contentLengthHeader) {
       const contentLength = Number(contentLengthHeader);
       if (!Number.isNaN(contentLength) && contentLength > maxBytes) {
+        // Rejecting after the headers arrive does not stop the response body.
+        controller.abort();
         throw new Error(`The template archive exceeds the maximum allowed size of ${maxBytes / (1024 * 1024)} MB.`);
       }
     }
