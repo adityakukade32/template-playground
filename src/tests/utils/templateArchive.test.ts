@@ -69,6 +69,21 @@ describe("template archive", () => {
     expect(archiveFileName("!!!")).toBe(`${DEFAULT_TEMPLATE_NAME}.cta`);
   });
 
+  it.each(["CON", "prn", "Aux!", "NUL", "COM1", "com9", "LPT1", "lpt9"])(
+    "avoids Windows device names when exporting %s",
+    (name) => {
+      const slug = name.toLowerCase().replace("!", "");
+      expect(archiveFileName(name)).toBe(`${slug}-template.cta`);
+      expect(templateSlug(name)).toBe(slug);
+    },
+  );
+
+  it("keeps non-reserved export names that start with a device name", () => {
+    expect(archiveFileName("Console")).toBe("console.cta");
+    expect(archiveFileName("COM10")).toBe("com10.cta");
+    expect(archiveFileName("AUX Agreement")).toBe("aux-agreement.cta");
+  });
+
   it("round-trips a template, its data and its logic", async () => {
     const bytes = await buildExportArchive(
       {

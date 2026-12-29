@@ -85,8 +85,14 @@ export const templateSlug = (name: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || DEFAULT_TEMPLATE_NAME;
 
-/** The `.cta` file name for a template name. */
-export const archiveFileName = (name: string): string => `${templateSlug(name)}.cta`;
+/** Windows reserves device names even with an extension. Keep package metadata unchanged. */
+const WINDOWS_DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+
+/** Deploy also uses the archive name without its extension as the export folder. */
+export const archiveFileName = (name: string): string => {
+  const slug = templateSlug(name);
+  return WINDOWS_DEVICE_NAME.test(slug) ? `${slug}-template.cta` : `${slug}.cta`;
+};
 
 /** What package.json says the template is: a whole contract or a clause. */
 export type TemplateKind = "contract" | "clause";
